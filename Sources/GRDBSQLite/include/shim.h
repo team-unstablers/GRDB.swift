@@ -1,4 +1,11 @@
+// Android's NDK ships no system SQLite, so GRDBSQLite builds the SQLite
+// amalgamation vendored alongside this header. Every other platform uses the
+// SQLite library provided by the system.
+#if defined(__ANDROID__)
+#include "../sqlite3/sqlite3.h"
+#else
 #include <sqlite3.h>
+#endif
 
 typedef void(*_errorLogCallback)(void *pArg, int iErrCode, const char *zMsg);
 

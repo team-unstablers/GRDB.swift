@@ -62,9 +62,27 @@ let package = Package(
     dependencies: dependencies,
     targets: [
         // GRDB+SQLCipher: Delete the GRDBSQLite target
-        .systemLibrary(
+        // GRDBSQLite vends the system SQLite library on every platform that
+        // provides one (on Linux, install the `libsqlite3-dev` package). On
+        // Android, whose NDK ships no system SQLite, it builds the SQLite
+        // amalgamation vendored in `Sources/GRDBSQLite/sqlite3` instead.
+        .target(
             name: "GRDBSQLite",
-            providers: [.apt(["libsqlite3-dev"])]),
+            exclude: ["sqlite3/sqlite3.c"],
+            cSettings: [
+                // The vendored amalgamation is compiled only for Android (see
+                // GRDBSQLite.c). Enable the SQLite features GRDB expects from
+                // the system library on the other platforms.
+                .define("SQLITE_ENABLE_FTS5", .when(platforms: [.android])),
+                .define("SQLITE_ENABLE_SNAPSHOT", .when(platforms: [.android])),
+            ],
+            linkerSettings: [
+                // Every platform but Android links the system SQLite library.
+                .linkedLibrary("sqlite3", .when(platforms: [
+                    .macOS, .macCatalyst, .iOS, .tvOS, .watchOS, .visionOS,
+                    .linux, .windows,
+                ])),
+            ]),
         // GRDB+SQLCipher: Uncomment the GRDBSQLCipher target
         //.target(
         //    name: "GRDBSQLCipher",
